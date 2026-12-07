@@ -2,6 +2,10 @@ package org.gateway.paygate.operations.entity;
 
 
 import jakarta.persistence.*;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import org.gateway.paygate.common.entity.BaseEntity;
 import org.gateway.paygate.common.enums.WebhookEventStatus;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -14,6 +18,10 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "webhook_event")
+@Builder
+@Getter
+@Setter
+@RequiredArgsConstructor
 public class WebhookEvent extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -42,7 +50,7 @@ public class WebhookEvent extends BaseEntity {
 
     private Integer attempts = 0;
 
-    private LocalDateTime  maxRetryAt;
+    private LocalDateTime  nextRetryAt;
 
     private LocalDateTime  lastAttemptedAt;
 
