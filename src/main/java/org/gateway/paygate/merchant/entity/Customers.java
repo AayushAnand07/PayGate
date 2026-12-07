@@ -1,9 +1,7 @@
 package org.gateway.paygate.merchant.entity;
 
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import org.gateway.paygate.common.entity.BaseEntity;
 
 import java.time.LocalDateTime;
@@ -13,6 +11,8 @@ import java.util.UUID;
 @Setter
 @Builder
 @Entity
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor
 @Table(name = "customers" , indexes = {
         @Index(name = "idx_customers_merchant_id", columnList = "merchant_id"),
         @Index(name = "idx_customers_email", columnList = "email"),
