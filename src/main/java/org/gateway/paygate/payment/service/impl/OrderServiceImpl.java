@@ -2,6 +2,7 @@ package org.gateway.paygate.payment.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.gateway.paygate.common.enums.EventAggregateType;
 import org.gateway.paygate.common.enums.OrderStatus;
 import org.gateway.paygate.common.exception.BusinessRuleViolationException;
 import org.gateway.paygate.common.exception.DuplicateResourceException;
@@ -14,6 +15,7 @@ import org.gateway.paygate.payment.entity.OrderRecord;
 import org.gateway.paygate.payment.entity.Payment;
 import org.gateway.paygate.payment.mapper.OrderMapper;
 import org.gateway.paygate.payment.mapper.PaymentMapper;
+import org.gateway.paygate.payment.outbox.OutboxEventPublisher;
 import org.gateway.paygate.payment.repository.OrderRepository;
 import org.gateway.paygate.payment.repository.PaymentRepository;
 import org.gateway.paygate.payment.service.OrderService;
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -35,6 +38,7 @@ public class OrderServiceImpl implements OrderService {
     private final PaymentMapper paymentMapper;
     private final OrderMapper orderMapper;
     private final CustomerService customerservice;
+    private final OutboxEventPublisher outboxEventPublisher;
 
 
     @Value("${payment.order.default-order-expiry-minutes:30}")
@@ -65,7 +69,7 @@ public class OrderServiceImpl implements OrderService {
             customerId = customerservice.findOrCreate(
                     merchantId,
                     request.customer().email(),
-                    request.customer().name(),
+                     request.customer().name(),
                     request.customer().phone());
         }
 
@@ -75,6 +79,15 @@ public class OrderServiceImpl implements OrderService {
                 expiresAt(request.expiresAt()!=null? request.expiresAt() : LocalDateTime.now().
                         plusMinutes(defaultOrderExpiryMinutes)).build();
         order = orderRepository.save(order);
+
+        outboxEventPublisher.publish(EventAggregateType.ORDER, order.getId(), "ORDER_CREATED",
+                Map.of("orderId",order.getId(),
+                        "merchantId", order.getMerchantId().toString(),
+                        "status" , order.getOrderStatus().name(),
+                        "amount", order.getAmount().getAmountUnits(),
+                        "currency", order.getAmount().getCurrency()
+                )
+        );
 
 
         // TODO: Send Kaka event
@@ -99,6 +112,15 @@ public class OrderServiceImpl implements OrderService {
         }
         order.setOrderStatus(OrderStatus.CANCELLED);
         order = orderRepository.save(order);
+        outboxEventPublisher.publish(EventAggregateType.ORDER, order.getId(), "ORDER_CANCELLED",
+                Map.of("orderId",order.getId(),
+                        "merchantId", order.getMerchantId().toString(),
+                        "orderStatus" , order.getOrderStatus().name(),
+                        "amount", order.getAmount().getAmountUnits(),
+                        "currency", order.getAmount().getCurrency()
+                )
+        );
+
         return orderMapper.toResponse(order);
     }
 

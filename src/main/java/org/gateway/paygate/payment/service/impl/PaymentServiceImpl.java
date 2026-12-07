@@ -1,13 +1,11 @@
 package org.gateway.paygate.payment.service.impl;
 
+import org.gateway.paygate.common.enums.*;
+import org.gateway.paygate.payment.outbox.OutboxEventPublisher;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.gateway.paygate.common.enums.OrderStatus;
-import org.gateway.paygate.common.enums.PaymentEvent;
-import org.gateway.paygate.common.enums.PaymentMethod;
-import org.gateway.paygate.common.enums.PaymentStatus;
 import org.gateway.paygate.common.exception.BusinessRuleViolationException;
 import org.gateway.paygate.common.exception.ResourceNotFoundException;
 import org.gateway.paygate.payment.dto.request.PaymentInitRequestDto;
@@ -25,6 +23,7 @@ import org.gateway.paygate.payment.statemachine.PaymentTransitionService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -36,6 +35,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentGatewayRouter paymentGatewayRouter;
     private final PaymentMapper paymentMapper;
     private final PaymentTransitionService paymentTransitionService;
+    private final OutboxEventPublisher outboxEventPublisher;
 
     @Override
     @Transactional
@@ -85,11 +85,24 @@ public class PaymentServiceImpl implements PaymentService {
             payment.setErrorDescription(failure.errorDescription());
         }
         else if(result instanceof PaymentResult.Success success){
+            return null;
 
         }
 
         payment =paymentRepository.save(payment);
         orderRepository.save(orderRecord);
+
+        outboxEventPublisher.publish(EventAggregateType.ORDER, payment.getId(), "PAYMENT_CREATED",
+                Map.of("orderId",orderRecord.getId().toString(),
+                        "paymentId",payment.getId().toString(),
+                        "merchantId", merchantID.toString(),
+                        "paymentStatus" , payment.getStatus().name(),
+                        "amount", orderRecord.getAmount().getAmountUnits(),
+                        "currency", orderRecord.getAmount().getCurrency(),
+                        "paymentMethod", payment.getMethod()
+                )
+        );
+
         return paymentMapper.toResponse(payment);
     }
 
@@ -117,6 +130,16 @@ public class PaymentServiceImpl implements PaymentService {
             log.warn("Failed to capture payment for paymentId: {}", paymentId);
         }
         payment = paymentRepository.save(payment);
+        outboxEventPublisher.publish(EventAggregateType.ORDER, payment.getId(), "PAYMENT_STATUS_CHANGE",
+                Map.of("orderId",payment.getOrder().getId().toString(),
+                        "paymentId",payment.getId().toString(),
+                        "merchantId", merchantId.toString(),
+                        "paymentStatus" , payment.getStatus().name(),
+                        "amount", payment.getAmount().getAmountUnits(),
+                        "currency", payment.getAmount().getCurrency(),
+                        "paymentMethod", payment.getMethod()
+                )
+        );
         return paymentMapper.toResponse(payment);
     }
 
@@ -159,5 +182,15 @@ public class PaymentServiceImpl implements PaymentService {
         }
         paymentRepository.save(payment);
         orderRepository.save(orderRecord);
+        outboxEventPublisher.publish(EventAggregateType.ORDER, payment.getId(), "PAYMENT_STATUS_CHANGE",
+                Map.of("orderId",payment.getOrder().getId().toString(),
+                        "paymentId",payment.getId().toString(),
+                        "merchantId", payment.getMerchantId().toString(),
+                        "paymentStatus" , payment.getStatus().name(),
+                        "amount", payment.getAmount().getAmountUnits(),
+                        "currency", payment.getAmount().getCurrency(),
+                        "paymentMethod", payment.getMethod()
+                )
+        );
     }
 }
