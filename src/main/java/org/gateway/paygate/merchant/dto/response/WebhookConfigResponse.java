@@ -10,7 +10,7 @@ public record WebhookConfigResponse (
         String targetUrl,
         String webhookSecret,
         boolean enabled,
-        String eventType
+        String eventTypes
 
 ){
 }

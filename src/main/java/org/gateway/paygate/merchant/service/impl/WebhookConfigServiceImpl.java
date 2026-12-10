@@ -1,14 +1,12 @@
 package org.gateway.paygate.merchant.service.impl;
 
-import jakarta.transaction.Transactional;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.gateway.paygate.common.exception.ResourceNotFoundException;
 import org.gateway.paygate.common.util.RandomizerUtil;
-import org.gateway.paygate.merchant.api.MerchantWebhookApi;
 import org.gateway.paygate.merchant.dto.request.UpdateWebhookConfigRequest;
 import org.gateway.paygate.merchant.dto.response.WebhookConfigResponse;
-import org.gateway.paygate.common.dto.WebhookTarget;
 import org.gateway.paygate.merchant.entity.Merchant;
 import org.gateway.paygate.merchant.entity.MerchantWebhookConfig;
 import org.gateway.paygate.merchant.mapper.WebhookConfigMapper;
@@ -17,6 +15,7 @@ import org.gateway.paygate.merchant.repository.WebhookConfigRepository;
 import org.gateway.paygate.merchant.service.WebhookConfigService;
 import org.springframework.security.crypto.encrypt.BytesEncryptor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -26,9 +25,9 @@ import java.util.UUID;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantWebhookApi {
+public class WebhookConfigServiceImpl implements WebhookConfigService {
 
-    private final MerchantRepository merhcantRepository;
+    private final MerchantRepository merchantRepository;
     private final WebhookConfigRepository merchantWebhookConfigRepository;
     private final BytesEncryptor bytesEncryptor;
     private final WebhookConfigMapper webhookConfigMapper;
@@ -36,7 +35,7 @@ public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantW
     @Override
     @Transactional
     public WebhookConfigResponse create(UUID merhcantId, UpdateWebhookConfigRequest request) {
-        Merchant merchant = merhcantRepository.findById(merhcantId)
+        Merchant merchant = merchantRepository.findById(merhcantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Merchant", merhcantId));
 
         String rawSecret = RandomizerUtil.randomBase64(32);
@@ -92,17 +91,5 @@ public class WebhookConfigServiceImpl implements WebhookConfigService, MerchantW
                 .orElseThrow(() -> new ResourceNotFoundException("MerchantWebhookConfig", configId));
     }
 
-    @Override
-    public List<WebhookTarget> getActiveConfigsForEvent(UUID merchantId, String eventType) {
-        return merchantWebhookConfigRepository.findByMerchant_IdAndEnabledTrue(merchantId)
-                .stream()
-                .filter(config -> config.isSubscribedTo(eventType))
-                .map(config -> {
-                    byte[] decryptedSecretBytes = bytesEncryptor.decrypt(config.getWebhookSecretHash().getBytes(StandardCharsets.UTF_8));
-
-                    return new WebhookTarget(config.getId(),
-                            config.getTargetUrl(), new String(decryptedSecretBytes, StandardCharsets.UTF_8));
-                }).toList();
-    }
 
 }

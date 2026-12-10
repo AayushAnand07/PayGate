@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/v1/webhook-config")
+@RequestMapping("/v1/merchants/webhooks")
 @RequiredArgsConstructor
 public class WebhookConfigController {
     private final WebhookConfigService webhookConfigService;

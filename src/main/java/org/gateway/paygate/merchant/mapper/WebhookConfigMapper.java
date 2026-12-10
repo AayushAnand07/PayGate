@@ -6,12 +6,12 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
-import java.util.UUID;
+
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface WebhookConfigMapper {
 
-    @Mapping(target = "merchantId", source = "merchantId")
+    @Mapping(target = "webhookSecret", source = "rawSecret")
     WebhookConfigResponse toResponse(MerchantWebhookConfig merchantWebhookConfig, String rawSecret);
 
 }
