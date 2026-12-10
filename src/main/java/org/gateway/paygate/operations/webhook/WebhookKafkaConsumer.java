@@ -3,16 +3,17 @@ package org.gateway.paygate.operations.webhook;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.aspectj.weaver.SignatureUtils;
 import org.gateway.paygate.common.dto.WebhookTarget;
 import org.gateway.paygate.common.enums.WebhookEventStatus;
 import org.gateway.paygate.common.util.SignerUtil;
-import org.gateway.paygate.merchant.api.MerchantWebhookApi;
+import org.gateway.paygate.merchant.api.MerchantLookupService;
 import org.gateway.paygate.operations.entity.WebhookEvent;
 import org.gateway.paygate.operations.repository.WebhookEventRepository;
+import org.springframework.dao.DataAccessException;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.CannotCreateTransactionException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
@@ -24,11 +25,12 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class WebhookKafkaConsumer {
-    private final MerchantWebhookApi merchantWebhookApi;
+    private final MerchantLookupService merchantWebhookApi;
     private final ObjectMapper objectMapper;
     private final SignerUtil signatureUtils;
     private final WebhookEventRepository webhookEventRepository;
     private final WebhookRetryQueue webhookRetryQueue;
+    private final WebhookDlqRecorder webhookDlqRecorder;
 
     @KafkaListener(topics = {
             "${app.kafka.topics.payments:payments.events}",
@@ -40,7 +42,7 @@ public class WebhookKafkaConsumer {
         try {
             Map<String, Object> message = record.value();
             Map<String, Object> data = (Map<String, Object>) message.get("data");
-            String eventType = (String) message.get("eventType");
+            String eventType = (String) message.get("eventTypes");
 
             Object merchantIdRaw = data.get("merchantId");
             if (merchantIdRaw == null) {
@@ -53,7 +55,7 @@ public class WebhookKafkaConsumer {
 
             List<WebhookTarget> targets = merchantWebhookApi.getActiveConfigsForEvent(merchantId, eventType);
             if (targets.isEmpty()) {
-                log.debug("No active webhook configurations found for merchantId: {}, eventType: {}", merchantId, eventType);
+                log.debug("No active webhook configurations found for merchantId: {}, eventTypes: {}", merchantId, eventType);
                 ack.acknowledge();
                 return;
             }
@@ -75,18 +77,21 @@ public class WebhookKafkaConsumer {
                         .build();
 
                 webhookEvent = webhookEventRepository.save(webhookEvent);
-                log.info("Received webhook event for merchantId: {}, eventType: {}, targetUrl: {}", merchantId, eventType, target.targetUrl());
+                log.info("Received webhook event for merchantId: {}, eventTypes: {}, targetUrl: {}", merchantId, eventType, target.targetUrl());
 
                 webhookRetryQueue.enqueue(webhookEvent.getId(), webhookEvent.getNextRetryAt());
 
             }
             ack.acknowledge();
         }
-        catch (Exception e){
+        catch (DataAccessException | CannotCreateTransactionException dbDown){
+            log.error("Database is down, cannot process webhook event. Will retry later. Error: {}", dbDown.getMessage(), dbDown);
+
+        }
+        catch (Exception e) {
             log.error("Error processing webhook event: {}", e.getMessage(), e);
-            log.error("offset: {}", e.getMessage(), record.offset());
-            // TODO: check exception for acknowledgement
-            // ack.acknowledge();
+            webhookDlqRecorder.recordConsumerFailed(record,e.getMessage());
+            ack.acknowledge(); // Acknowledge to avoid reprocessing the same message
         }
     }
 }

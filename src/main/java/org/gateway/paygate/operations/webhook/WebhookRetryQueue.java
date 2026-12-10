@@ -30,7 +30,6 @@ public class WebhookRetryQueue {
             dueEventIds.forEach(tuple -> {
                 redisTemplate.opsForZSet().remove("webhookRetryQueue", tuple.getValue());
             });
-            redisTemplate.opsForZSet().remove("webhookRetryQueue", dueEventIds.toArray());
             return dueEventIds.stream()
                     .map(tuple -> UUID.fromString(tuple.getValue())).collect(Collectors.toSet());
         }

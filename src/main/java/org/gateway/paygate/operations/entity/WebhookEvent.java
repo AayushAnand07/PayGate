@@ -2,10 +2,7 @@ package org.gateway.paygate.operations.entity;
 
 
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.gateway.paygate.common.entity.BaseEntity;
 import org.gateway.paygate.common.enums.WebhookEventStatus;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -21,6 +18,7 @@ import java.util.UUID;
 @Builder
 @Getter
 @Setter
+@AllArgsConstructor
 @RequiredArgsConstructor
 public class WebhookEvent extends BaseEntity {
     @Id
@@ -48,7 +46,7 @@ public class WebhookEvent extends BaseEntity {
     private WebhookEventStatus status;
 
 
-    private Integer attempts = 0;
+    private int attempts = 0;
 
     private LocalDateTime  nextRetryAt;
 
