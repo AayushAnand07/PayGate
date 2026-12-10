@@ -1,7 +1,7 @@
 package org.gateway.paygate.payment.statemachine;
 
 
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.gateway.paygate.common.enums.PaymentActor;
 import org.gateway.paygate.common.enums.PaymentEvent;
