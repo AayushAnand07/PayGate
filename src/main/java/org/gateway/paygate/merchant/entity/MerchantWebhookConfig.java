@@ -2,9 +2,7 @@ package org.gateway.paygate.merchant.entity;
 
 
 import jakarta.persistence.*;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 import org.gateway.paygate.common.entity.BaseEntity;
 
 import java.util.UUID;
@@ -13,6 +11,8 @@ import java.util.UUID;
 @Entity
 @Getter
 @Setter
+@NoArgsConstructor()
+@AllArgsConstructor
 @Table(name = "merchant_webhook_config" , indexes = {
         @Index(name = "idx_merchant_webhook_config_merchant_id", columnList = "merchant_id, enabled")
 })

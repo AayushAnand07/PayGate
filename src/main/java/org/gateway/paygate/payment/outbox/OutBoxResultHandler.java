@@ -1,11 +1,12 @@
 package org.gateway.paygate.payment.outbox;
 
-import jakarta.transaction.Transactional;
+
 import lombok.RequiredArgsConstructor;
 import org.gateway.paygate.common.enums.OutboxStatus;
 import org.gateway.paygate.payment.entity.OutboxEvent;
 import org.gateway.paygate.payment.repository.OutboxEventRepository;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 

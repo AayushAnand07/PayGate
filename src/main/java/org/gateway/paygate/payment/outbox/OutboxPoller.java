@@ -39,7 +39,7 @@ public class OutboxPoller {
                 String key = getMerchantId(event.getPayload());
 
                 Map<String, Object> envelope = Map.of(
-                        "eventType", event.getEventType(),
+                        "eventTypes", event.getEventType(),
                         "aggregateType", event.getAggregateType().name(),
                         "aggregateId", event.getAggregateId().toString(),
                         "data", event.getPayload()
