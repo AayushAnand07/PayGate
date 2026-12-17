@@ -1,6 +1,7 @@
 package org.gateway.paygate.operations.entity;
 
 import jakarta.persistence.*;
+import lombok.*;
 import org.gateway.paygate.common.entity.BaseEntity;
 import org.gateway.paygate.common.entity.Money;
 import org.gateway.paygate.common.enums.SettlementStatus;
@@ -10,6 +11,11 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "settlement")
+@Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class Settlement extends BaseEntity {
 
     @Id
@@ -61,4 +67,5 @@ public class Settlement extends BaseEntity {
     private String bankReference;
 
     private LocalDateTime processedAt;
+    private String failureReason;
 }

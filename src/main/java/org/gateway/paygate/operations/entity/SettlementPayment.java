@@ -1,10 +1,16 @@
 package org.gateway.paygate.operations.entity;
 
 import jakarta.persistence.*;
+import lombok.*;
 import org.gateway.paygate.common.entity.BaseEntity;
 
 @Entity
 @Table(name = "settlement_payment")
+@Builder
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
 public class SettlementPayment  {
 
     @EmbeddedId
